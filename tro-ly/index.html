@@ -46,7 +46,7 @@
   <div id="thietLap" class="o">Chưa có mã liên kết. Mở đúng đường dẫn liên kết (có mã) một lần trên điện thoại này.</div>
 
   <button id="mic">BẤM ĐỂ NÓI</button>
-  <div class="goiy" id="goiY">Bấm rồi nói: “mở Word”, “gõ …”, “tắt máy”…</div>
+  <div class="goiy" id="goiY">Bấm rồi nói bất cứ việc gì: lệnh máy tính thì máy làm ngay, việc khác chuyển cho Claude xử lý.</div>
 
   <div class="o"><div class="nhan">Đồng chí nói</div><div id="nghe">—</div></div>
   <div class="o"><div class="nhan">Máy tính trả lời</div><div id="traLoi">—</div></div>
@@ -220,7 +220,9 @@ async function xuLy(cau) {
     const muc = sau(c); if (!muc) return noi("Đồng chí cần mở gì?");
     return guiLenh("moten", muc, kq => noi(kq.ok ? "Đã mở " + kq.kq + "." : "Trên máy chưa có " + muc + " trong danh sách."));
   }
-  noi("Chưa rõ lệnh, đồng chí nói lại.");
+  // Việc ngoài các lệnh có sẵn: chuyển nguyên lời đồng chí sang Claude xử lý
+  noi("Chuyển cho Claude xử lý.");
+  setTimeout(() => { location.href = "https://claude.ai/new?q=" + encodeURIComponent(cau); }, 900);
 }
 
 // ---------- Nhận dạng giọng nói trên điện thoại ----------
