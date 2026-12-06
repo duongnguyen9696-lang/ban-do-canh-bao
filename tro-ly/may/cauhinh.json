@@ -1,0 +1,28 @@
+{
+  "tuGoi": ["trợ lý", "trợ lý ơi", "máy ơi"],
+  "giongNoi": "HoaiMy",
+  "ungDung": [
+    { "ten": "Word", "goi": ["word", "uốt", "văn bản word"], "mo": "winword" },
+    { "ten": "Excel", "goi": ["excel", "ếch xồ", "ếch xen", "bảng tính"], "mo": "excel" },
+    { "ten": "Edge", "goi": ["edge", "trình duyệt", "ét"], "mo": "msedge" },
+    { "ten": "Chrome", "goi": ["chrome", "cờ rôm", "google chrome"], "mo": "chrome" },
+    { "ten": "Zalo", "goi": ["zalo", "da lô", "za lô"], "mo": "%LOCALAPPDATA%\\Programs\\Zalo\\Zalo.exe" },
+    { "ten": "máy tính bỏ túi", "goi": ["máy tính bỏ túi", "máy tính cộng trừ", "calculator"], "mo": "calc" },
+    { "ten": "Notepad", "goi": ["notepad", "nốt pát", "ghi chú"], "mo": "notepad" },
+    { "ten": "thư mục máy", "goi": ["this pc", "my computer", "quản lý tệp", "file explorer", "thư mục máy"], "mo": "explorer" },
+    { "ten": "ổ D", "goi": ["ổ d", "ổ đê", "ổ dê"], "mo": "D:\\" },
+    { "ten": "thư mục Tải xuống", "goi": ["tải xuống", "download"], "mo": "shell:Downloads" },
+    { "ten": "thư mục Công an phường Phú Lâm", "goi": ["công an phường phú lâm", "thư mục công an", "phú lâm"], "mo": "D:\\Công an phường Phú Lâm" },
+    { "ten": "thư mục PV06", "goi": ["pv06", "pv 06", "pv không sáu", "pê vê không sáu", "pv sáu"], "mo": "D:\\Công an phường Phú Lâm\\PV06" },
+    { "ten": "thư mục PV01", "goi": ["pv01", "pv 01", "pv không một", "pê vê không một", "pv một"], "mo": "D:\\Công an phường Phú Lâm\\PV01" },
+    { "ten": "thư mục PX03", "goi": ["px03", "px 03", "px không ba", "pê ích không ba", "px ba"], "mo": "D:\\Công an phường Phú Lâm\\PX03" },
+    { "ten": "thư mục mẫu văn bản Nghị định 30", "goi": ["mẫu văn bản", "mẫu nghị định 30", "nghị định 30", "nđ30"], "mo": "D:\\Công an phường Phú Lâm\\PV06\\00. Phần mềm\\Mẫu văn bản NĐ30 - CAP Phú Lâm" },
+    { "ten": "thư mục Tiện ích", "goi": ["tiện ích"], "mo": "D:\\TienIch" },
+    { "ten": "YouTube", "goi": ["youtube", "du túp", "yu túp"], "mo": "https://www.youtube.com" },
+    { "ten": "Google", "goi": ["google", "gu gồ"], "mo": "https://www.google.com" },
+    { "ten": "Zalo Web", "goi": ["zalo web"], "mo": "https://chat.zalo.me" },
+    { "ten": "Facebook", "goi": ["facebook", "phây búc", "phây"], "mo": "https://www.facebook.com" },
+    { "ten": "Gmail", "goi": ["gmail", "thư điện tử", "email"], "mo": "https://mail.google.com" },
+    { "ten": "Claude", "goi": ["claude", "cờ lốt", "clo"], "mo": "https://claude.ai" }
+  ]
+}

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trợ lý giọng nói – CAP Phú Lâm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --nen:#0f1720; --the:#18232f; --chu:#e8eef4; --mo:#8fa3b5; --xanh:#2ecc71; --vang:#f5b041; --do:#e74c3c; --lam:#3498db; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:var(--nen); color:var(--chu); font-size:14px; }
+  header { padding:12px 14px; background:#0b2a4a; border-bottom:2px solid #c0392b; }
+  header h1 { margin:0; font-size:16px; letter-spacing:.3px; }
+  header small { color:#b9c9d8; }
+  main { padding:12px; }
+  .vong { display:flex; align-items:center; gap:12px; background:var(--the); border-radius:10px; padding:12px; }
+  #den { width:46px; height:46px; border-radius:50%; background:#3a4756; flex:none; transition:.2s; }
+  #den.cho  { background:var(--lam); box-shadow:0 0 0 0 rgba(52,152,219,.6); animation:tho 2.2s infinite; }
+  #den.nghe { background:var(--xanh); box-shadow:0 0 14px var(--xanh); }
+  #den.noi  { background:var(--vang); }
+  #den.loi  { background:var(--do); }
+  @keyframes tho { 0%{box-shadow:0 0 0 0 rgba(52,152,219,.55);} 70%{box-shadow:0 0 0 12px rgba(52,152,219,0);} 100%{box-shadow:0 0 0 0 rgba(52,152,219,0);} }
+  #trangThai { font-weight:600; }
+  #goiY { color:var(--mo); font-size:12px; margin-top:2px; }
+  .o { background:var(--the); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .nhan { color:var(--mo); font-size:12px; margin-bottom:3px; }
+  #nghe { min-height:20px; font-style:italic; }
+  #traLoi { min-height:20px; color:#9be7b6; }
+  .nut { display:flex; gap:8px; margin-top:10px; }
+  button { flex:1; border:0; border-radius:8px; padding:9px; font:inherit; font-weight:600; cursor:pointer; color:#fff; background:#2c3e50; }
+  button.chinh { background:#1f7a46; }
+  button.tat { background:#8e2b22; }
+  details { margin-top:10px; background:var(--the); border-radius:10px; padding:8px 12px; }
+  summary { cursor:pointer; font-weight:600; }
+  ul { margin:6px 0 4px 18px; padding:0; line-height:1.6; }
+  #nhatKy { max-height:130px; overflow:auto; font-size:12px; color:var(--mo); }
+</style>
+</head>
+<body>
+<header>
+  <h1>TRỢ LÝ GIỌNG NÓI</h1>
+  <small>Công an phường Phú Lâm – điều khiển máy bằng giọng nói</small>
+</header>
+<main>
+  <div class="vong">
+    <div id="den"></div>
+    <div>
+      <div id="trangThai">Đang khởi động…</div>
+      <div id="goiY">Gọi “Trợ lý” rồi nói lệnh</div>
+    </div>
+  </div>
+
+  <div class="o"><div class="nhan">Nghe được</div><div id="nghe"></div></div>
+  <div class="o"><div class="nhan">Trợ lý trả lời</div><div id="traLoi"></div></div>
+
+  <div class="nut">
+    <button id="btnNghe" class="chinh">Tạm dừng nghe</button>
+    <button id="btnNoi">Nói lệnh ngay</button>
+  </div>
+
+  <details>
+    <summary>Các lệnh sử dụng</summary>
+    <ul>
+      <li><b>Trợ lý, mở Word</b> / mở Excel / mở Zalo / mở thư mục PV06 / mở ổ D</li>
+      <li><b>Trợ lý, tìm kiếm</b> Nghị định 30 về công tác văn thư</li>
+      <li><b>Trợ lý, gõ</b> Kính gửi Công an Thành phố Hồ Chí Minh</li>
+      <li>xuống dòng · lưu lại · hoàn tác · chọn tất cả · sao chép · dán · in</li>
+      <li>tăng âm lượng · giảm âm lượng · tắt tiếng</li>
+      <li>đóng cửa sổ · ra màn hình chính · chụp màn hình · khóa máy</li>
+      <li>mấy giờ rồi · hôm nay ngày mấy</li>
+      <li>cho máy ngủ · tắt máy · khởi động lại (sau 15 giây) · hủy tắt máy</li>
+      <li>tắt trợ lý</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Nhật ký</summary>
+    <div id="nhatKy"></div>
+  </details>
+</main>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+let cauHinh = { tuGoi:["trợ lý","máy ơi"], ungDung:[], giongNoi:"HoaiMy" };
+
+// ---------- Chuẩn hóa tiếng Việt ----------
+function boDau(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+}
+function chuanTu(w) { return boDau(w).replace(/[^a-z0-9]/g, ""); }
+function gon(s) { return boDau(s).replace(/[^a-z0-9]/g, ""); }
+
+// ---------- Giọng nói ----------
+let giong = null, dangNoi = false;
+function chonGiong() {
+  const ds = speechSynthesis.getVoices().filter(v => /^vi/i.test(v.lang));
+  giong = ds.find(v => v.name.includes(cauHinh.giongNoi || "HoaiMy")) || ds.find(v => /natural|online/i.test(v.name)) || ds[0] || null;
+}
+speechSynthesis.onvoiceschanged = chonGiong;
+function noi(cau) {
+  $("traLoi").textContent = cau;
+  ghiNhatKy("Trợ lý: " + cau);
+  if (!giong) chonGiong();
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(cau);
+    u.lang = "vi-VN"; if (giong) u.voice = giong; u.rate = 1.05;
+    dangNoi = true; datDen("noi");
+    u.onend = u.onerror = () => { dangNoi = false; datDen(choLenhDen > Date.now() ? "nghe" : "cho"); };
+    speechSynthesis.speak(u);
+  } catch (e) { dangNoi = false; }
+}
+function tit(tanSo = 880, dai = 0.12) {
+  try {
+    const ac = tit.ac || (tit.ac = new AudioContext());
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = tanSo; g.gain.value = 0.08;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dai);
+  } catch (e) {}
+}
+
+// ---------- Giao diện ----------
+function datDen(kieu) {
+  $("den").className = kieu;
+  const tt = { cho:"Đang chờ gọi", nghe:"Đang nghe lệnh…", noi:"Đang trả lời", loi:"Có lỗi", tat:"Đã tạm dừng" }[kieu] || "";
+  $("trangThai").textContent = tt;
+}
+function ghiNhatKy(s) {
+  const d = document.createElement("div");
+  d.textContent = new Date().toLocaleTimeString("vi-VN") + "  " + s;
+  $("nhatKy").prepend(d);
+  while ($("nhatKy").children.length > 60) $("nhatKy").lastChild.remove();
+}
+
+// ---------- Gửi lệnh xuống máy ----------
+async function guiLenh(a, v = "") {
+  try {
+    const r = await fetch("/lenh", { method:"POST", headers:{ "Content-Type":"application/json", "X-Token":TOKEN }, body:JSON.stringify({ a, v }) });
+    return await r.json();
+  } catch (e) { return { ok:false, loi:"mất kết nối máy chủ" }; }
+}
+
+// ---------- Từ điển lệnh ----------
+const PHIM = [
+  { goi:["xuong dong","enter","an enter"], phim:"{ENTER}", noi:"Xuống dòng." },
+  { goi:["luu lai","luu van ban","luu file","luu tep"], phim:"^s", noi:"Đã lưu." },
+  { goi:["hoan tac","quay lai buoc truoc"], phim:"^z", noi:"Đã hoàn tác." },
+  { goi:["chon tat ca","boi den tat ca"], phim:"^a", noi:"Đã chọn tất cả." },
+  { goi:["sao chep","copy"], phim:"^c", noi:"Đã sao chép." },
+  { goi:["dan vao","dan"], phim:"^v", noi:"Đã dán." },
+  { goi:["in van ban","in ra","in tai lieu"], phim:"^p", noi:"Mở hộp thoại in." },
+  { goi:["dong cua so","tat cua so","dong ung dung"], phim:"%{F4}", noi:"Đã đóng cửa sổ." },
+  { goi:["chuyen cua so","doi cua so"], phim:"%{TAB}", noi:"Đã chuyển cửa sổ." },
+  { goi:["xoa chu","xoa mot chu"], phim:"^{BACKSPACE}", noi:"Đã xóa." },
+  { goi:["tab moi"], phim:"^t", noi:"Đã mở thẻ mới." },
+  { goi:["tai lai trang","lam moi"], phim:"{F5}", noi:"Đã làm mới." },
+  { goi:["cuon xuong","xuong trang"], phim:"{PGDN}", noi:"" },
+  { goi:["cuon len","len trang"], phim:"{PGUP}", noi:"" }
+];
+const THU = ["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"];
+
+let choXacNhan = null;   // { a, noi, het }
+let choLenhDen = 0;      // thời điểm hết chờ lệnh sau khi gọi
+
+function coChua(n, ...cum) { return cum.some(c => (" " + n + " ").includes(" " + c + " ")); }
+function batDau(n, ...cum) { for (const c of cum) if (n === c || n.startsWith(c + " ")) return c; return null; }
+
+async function xuLyLenh(goc, n) {
+  // goc: câu gốc (có dấu), n: câu đã bỏ dấu, các từ cách nhau 1 dấu cách
+  const tuGoc = goc.trim().split(/\s+/);
+  const conLai = (cum) => tuGoc.slice(cum.split(" ").length).join(" ").trim();
+
+  // Xác nhận lệnh nguy hiểm
+  if (choXacNhan) {
+    const x = choXacNhan; choXacNhan = null;
+    if (Date.now() < x.het && coChua(n, "dong y", "xac nhan", "co", "dung roi", "ro")) {
+      noi(x.noi); await guiLenh(x.a); return;
+    }
+    noi("Đã hủy lệnh."); return;
+  }
+
+  if (coChua(n, "huy tat may", "huy khoi dong", "huy lenh tat") || n === "huy") {
+    await guiLenh("huy"); return noi("Đã hủy lệnh tắt máy.");
+  }
+  if (coChua(n, "tat tro ly", "thoat tro ly")) {
+    noi("Trợ lý tạm nghỉ. Chào đồng chí.");
+    await guiLenh("thoat"); dungNghe(); return;
+  }
+  if (coChua(n, "khoi dong lai", "restart")) {
+    noi("Rõ. Máy khởi động lại sau 15 giây. Nói hủy tắt máy nếu đổi ý."); await guiLenh("khoidong"); return;
+  }
+  if (coChua(n, "tat may", "tat may tinh", "shutdown")) {
+    noi("Rõ. Máy tắt sau 15 giây. Nói hủy tắt máy nếu đổi ý."); await guiLenh("tat"); return;
+  }
+  if (coChua(n, "cho may ngu", "ngu di", "may ngu", "sleep")) {
+    noi("Rõ. Máy chuyển sang chế độ ngủ."); await guiLenh("ngu"); return;
+  }
+  if (coChua(n, "khoa may", "khoa man hinh")) { noi("Đã khóa máy."); await guiLenh("khoa"); return; }
+  if (coChua(n, "tang am luong", "to len", "tang tieng", "lon len")) { await guiLenh("tang"); return noi("Đã tăng âm lượng."); }
+  if (coChua(n, "giam am luong", "nho lai", "giam tieng", "be lai")) { await guiLenh("giam"); return noi("Đã giảm âm lượng."); }
+  if (coChua(n, "tat tieng", "bat tieng", "tat am thanh", "im lang")) { await guiLenh("camtieng"); return noi("Rõ."); }
+  if (coChua(n, "chup man hinh")) {
+    const r = await guiLenh("chup");
+    return noi(r.ok ? "Đã chụp màn hình, lưu trong thư mục Ảnh." : "Không chụp được màn hình.");
+  }
+  if (coChua(n, "man hinh chinh", "thu nho tat ca", "ra desktop", "ve desktop")) { await guiLenh("manhinhchinh"); return noi("Rõ."); }
+  if (coChua(n, "may gio", "bay gio la", "gio roi")) {
+    const d = new Date(); return noi(`Bây giờ là ${d.getHours()} giờ ${d.getMinutes()} phút.`);
+  }
+  if (coChua(n, "ngay may", "hom nay ngay", "hom nay la ngay", "thu may")) {
+    const d = new Date(); return noi(`Hôm nay là ${THU[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}.`);
+  }
+
+  // Gõ chữ vào cửa sổ đang làm việc
+  let c = batDau(n, "go chu", "go", "viet chu", "viet", "nhap chu", "nhap");
+  if (c) {
+    const vb = conLai(c);
+    if (!vb) return noi("Đồng chí cần gõ nội dung gì?");
+    await guiLenh("go", vb); $("traLoi").textContent = "Đã gõ: " + vb; ghiNhatKy("Đã gõ: " + vb); return;
+  }
+
+  // Tìm kiếm
+  c = batDau(n, "tim kiem", "tim tren mang", "tra cuu", "tim");
+  if (c) {
+    const tk = conLai(c);
+    if (!tk) return noi("Đồng chí cần tìm gì?");
+    if (n.includes("youtube")) {
+      const q = tk.replace(/trên youtube|youtube/gi, "").trim();
+      await guiLenh("mo", "https://www.youtube.com/results?search_query=" + encodeURIComponent(q));
+    } else {
+      await guiLenh("mo", "https://www.google.com/search?q=" + encodeURIComponent(tk));
+    }
+    return noi("Đã tìm " + tk + ".");
+  }
+
+  // Phím tắt
+  for (const p of PHIM) {
+    if (p.goi.some(g => n === g || coChua(n, g))) {
+      await guiLenh("phim", p.phim); if (p.noi) noi(p.noi); return;
+    }
+  }
+
+  // Mở ứng dụng / thư mục / trang web
+  c = batDau(n, "mo giup toi", "mo cho toi", "mo thu muc", "mo trang", "mo phan mem", "mo ung dung", "mo", "bat", "khoi dong", "chay");
+  if (c) {
+    const muc = gon(conLai(c));
+    if (!muc) return noi("Đồng chí cần mở gì?");
+    let tot = null, dai = 0;
+    for (const u of cauHinh.ungDung) {
+      for (const g of u.goi) {
+        const gg = gon(g);
+        if (gg && (muc === gg || muc.includes(gg)) && gg.length > dai) { tot = u; dai = gg.length; }
+      }
+    }
+    if (tot) {
+      const r = await guiLenh("mo", tot.mo);
+      return noi(r.ok ? "Đã mở " + tot.ten + "." : "Không mở được " + tot.ten + ".");
+    }
+    return noi("Chưa có " + conLai(c) + " trong danh sách. Đồng chí bổ sung vào tệp cấu hình.");
+  }
+
+  noi("Chưa rõ lệnh, đồng chí nói lại.");
+}
+
+// ---------- Nhận dạng giọng nói ----------
+const NhanDang = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, batNghe = true;
+
+function tachLenh(cau) {
+  // Tách từ gọi; trả về { goc, n } của phần lệnh hoặc null nếu không gọi trợ lý
+  const tuGoc = cau.trim().split(/\s+/).filter(Boolean);
+  const tuN = tuGoc.map(chuanTu);
+  const nTat = tuN.join(" ");
+  const tuGoi = (cauHinh.tuGoi || []).map(t => t.split(/\s+/).map(chuanTu).join(" ")).sort((a, b) => b.length - a.length);
+  for (const g of tuGoi) {
+    const i = (" " + nTat + " ").indexOf(" " + g + " ");
+    if (i >= 0) {
+      const truoc = nTat.slice(0, i).trim();
+      const soTuTruoc = truoc ? truoc.split(" ").length : 0;
+      const vt = soTuTruoc + g.split(" ").length;
+      let sau = tuGoc.slice(vt), sauN = tuN.slice(vt);
+      while (sauN.length && ["oi", "a", "nhe", ""].includes(sauN[0])) { sau.shift(); sauN.shift(); }
+      return { goc: sau.join(" "), n: sauN.filter(Boolean).join(" "), coGoi: true };
+    }
+  }
+  if (Date.now() < choLenhDen) return { goc: tuGoc.join(" "), n: tuN.filter(Boolean).join(" "), coGoi: false };
+  return null;
+}
+
+async function nhanCau(cau) {
+  if (dangNoi || !cau.trim()) return;
+  $("nghe").textContent = cau;
+  const l = tachLenh(cau);
+  if (!l) return;
+  ghiNhatKy("Lệnh: " + cau);
+  if (!l.n) { choLenhDen = Date.now() + 8000; tit(); datDen("nghe"); $("traLoi").textContent = "Mời đồng chí nói lệnh…"; return; }
+  choLenhDen = 0;
+  await xuLyLenh(l.goc, l.n);
+  if (!choXacNhan && !dangNoi) datDen("cho");
+}
+
+function batDauNghe() {
+  if (!NhanDang) { datDen("loi"); $("goiY").textContent = "Trình duyệt không hỗ trợ nhận dạng giọng nói (cần Microsoft Edge)."; return; }
+  rec = new NhanDang();
+  rec.lang = "vi-VN"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.onresult = (e) => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) nhanCau(t); else if (!dangNoi) $("nghe").textContent = t + " …";
+    }
+  };
+  rec.onerror = (e) => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    ghiNhatKy("Lỗi nhận dạng: " + e.error);
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { datDen("loi"); $("goiY").textContent = "Chưa được cấp quyền micro."; batNghe = false; }
+    if (e.error === "network") $("goiY").textContent = "Mất mạng – nhận dạng giọng nói cần Internet.";
+    if (e.error === "audio-capture") $("goiY").textContent = "Không tìm thấy micro.";
+  };
+  rec.onend = () => { if (batNghe) setTimeout(() => { try { rec.start(); } catch (e) {} }, 400); };
+  try { rec.start(); } catch (e) {}
+  datDen("cho"); $("goiY").textContent = "Gọi “Trợ lý” rồi nói lệnh";
+}
+function dungNghe() { batNghe = false; try { rec && rec.stop(); } catch (e) {} datDen("tat"); $("btnNghe").textContent = "Bật nghe"; }
+
+$("btnNghe").onclick = () => {
+  if (batNghe) dungNghe();
+  else { batNghe = true; $("btnNghe").textContent = "Tạm dừng nghe"; try { rec.start(); } catch (e) {} datDen("cho"); }
+};
+$("btnNoi").onclick = () => { choLenhDen = Date.now() + 8000; tit(); datDen("nghe"); };
+
+// Giữ trợ lý luôn sẵn sàng: nếu nhận dạng bị treo quá lâu thì khởi động lại
+setInterval(() => { if (batNghe && rec) { try { rec.start(); } catch (e) {} } }, 15000);
+
+(async () => {
+  try { cauHinh = await (await fetch("/cauhinh.json", { cache:"no-store" })).json(); } catch (e) { ghiNhatKy("Không đọc được cauhinh.json"); }
+  chonGiong();
+  batDauNghe();
+  ghiNhatKy("Trợ lý sẵn sàng.");
+})();
+</script>
+</body>
+</html>
